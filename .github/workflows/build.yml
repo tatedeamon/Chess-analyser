@@ -1,0 +1,24 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Add Stockfish
+        run: |
+          curl -fL -o sf.tar https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-android-armv8.tar
+          mkdir sf app/src/main/jniLibs app/src/main/jniLibs/arm64-v8a
+          tar -xf sf.tar -C sf
+          bin=$(find sf -type f -name 'stockfish-android-armv8' | head -n 1)
+          test -n "$bin"
+          cp "$bin" app/src/main/jniLibs/arm64-v8a/libstockfish.so
+      - run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chess-analyser-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
